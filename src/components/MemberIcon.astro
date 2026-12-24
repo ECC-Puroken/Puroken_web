@@ -1,0 +1,16 @@
+---
+interface Props {
+  color: string;
+  icon: string[];
+}
+
+const { color, icon } = Astro.props;
+---
+
+<div class:list={['grid size-16 shrink-0 place-items-center rounded-xl', color]}>
+  <svg aria-hidden="true" viewBox="0 0 7 7" class="size-9 fill-current" shape-rendering="crispEdges">
+    {icon.map((row, y) => row.split('').map((pixel, x) =>
+      pixel === '1' && <rect x={x} y={y} width="1" height="1" />
+    ))}
+  </svg>
+</div>

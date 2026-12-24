@@ -1,5 +1,8 @@
 ---
 import '../styles/global.css';
+
+import MemberIcon from '../components/MemberIcon.astro';
+import { members } from '../data/members';
 ---
 
 <!doctype html>
@@ -10,8 +13,186 @@ import '../styles/global.css';
     <title>Puroken Web</title>
   </head>
   <body class="bg-slate-950 text-white">
-    <main class="grid min-h-screen place-content-center px-6">
-      <h1 class="text-5xl font-bold tracking-tight">Puroken<span class="text-teal-300"> Web</span></h1>
+    <main class="@container mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-16">
+      <header class="text-center">
+        <h1 class="text-5xl font-bold tracking-tight sm:text-7xl">Puroken<span class="text-teal-300"> Web</span></h1>
+        <p class="mt-5 text-balance leading-7 text-slate-300 sm:text-lg">これはECCプログラミング研究会のwebサイトです。</p>
+      </header>
+
+      <section class="mt-16 sm:mt-24" aria-labelledby="members">
+        <h2 id="members" class="flex items-center gap-4 text-2xl font-bold after:h-px after:flex-1 after:bg-slate-800">
+          メンバー紹介
+        </h2>
+        <ul class="mt-6 grid gap-5 @min-[34rem]:grid-cols-2 @min-[46rem]:grid-cols-3">
+          {members.map(({ name, id, field, bio, color, icon }) => (
+            <li class="group relative flex flex-col rounded-2xl border border-slate-800 bg-slate-900 p-6 transition-colors hover:border-teal-300/70 focus-within:border-teal-300 has-aria-expanded:border-teal-300">
+              <div class="flex items-center gap-4">
+                <MemberIcon {color} {icon} />
+                <div>
+                  <h3 class="text-xl font-bold">{name}</h3>
+                  <p class="mt-1 text-sm text-slate-300">{field}</p>
+                </div>
+              </div>
+              <p class="mt-5 text-sm leading-7 text-slate-300">{bio}</p>
+              <div class="mt-auto pt-6">
+                <button
+                  type="button"
+                  data-member={id}
+                  aria-expanded="false"
+                  aria-controls={`profile-${id}`}
+                  class="flex w-full cursor-pointer items-center justify-between text-sm font-semibold text-teal-300 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-teal-300"
+                >
+                  <span><span class="sr-only">{name}の</span>プロフィールを見る</span>
+                  <span aria-hidden="true" class="text-xl motion-safe:transition-transform group-hover:translate-x-1">→</span>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
+
+    {members.map(({ id, name, field, icon, color, bio, skills, hobby, project, detail, portfolioUrl }) => (
+      <aside
+        hidden
+        id={`profile-${id}`}
+        aria-labelledby={`name-${id}`}
+        class="fixed inset-y-0 right-0 z-10 w-full overflow-y-auto overscroll-contain border-l border-slate-800 bg-slate-900 text-white"
+      >
+        <div class="sticky top-0 flex items-center justify-between border-b border-slate-800 bg-slate-900 px-6 py-3">
+          <span class="text-sm text-slate-300">プロフィール</span>
+          <button type="button" aria-label="閉じる" class="size-11 cursor-pointer rounded-full text-2xl hover:bg-slate-800">×</button>
+        </div>
+        <div class="p-6">
+          <header class="flex items-center gap-4">
+            <MemberIcon {icon} {color} />
+            <div>
+              <h2 id={`name-${id}`} class="text-2xl font-bold">{name}</h2>
+              <p class="text-sm text-teal-300">{field}</p>
+            </div>
+          </header>
+          <p class="mt-6 leading-7">{bio}</p>
+          <dl class="mt-6 grid grid-cols-[auto_1fr] gap-4 text-sm">
+            <dt class="text-slate-400">使用技術</dt><dd>{skills}</dd>
+            <dt class="text-slate-400">趣味</dt><dd>{hobby}</dd>
+          </dl>
+          <section class="mt-8 border-t border-slate-800 pt-6">
+            <h3 class="text-sm text-slate-400">代表作品</h3>
+            <p class="mt-2 text-lg font-bold">{project}</p>
+            <p class="mt-2 text-sm leading-7 text-slate-300">{detail}</p>
+          </section>
+        </div>
+        <footer class="shrink-0 border-t border-slate-800 px-6 py-2 text-sm">
+          {portfolioUrl ? (
+            <a
+              href={portfolioUrl}
+              class="inline-flex min-h-11 items-center gap-1 text-teal-300 underline-offset-4 hover:underline"
+            >
+              ポートフォリオを見る
+              <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <p class="py-3 text-slate-400">ポートフォリオ準備中</p>
+          )}
+        </footer>
+      </aside>
+    ))}
   </body>
 </html>
+
+<script>
+  const main = document.querySelector('main')!;
+  const compact = window.matchMedia('(width < 48rem)');
+  type Profile = { button: HTMLButtonElement; panel: HTMLElement; close: HTMLButtonElement };
+  let active: Profile | undefined;
+  const profiles = new Map<string, Profile>();
+
+  function syncLayout() {
+    main.inert = !!active && compact.matches;
+  }
+
+  function renderProfile() {
+    const id = new URL(location.href).searchParams.get('member');
+    const next = id ? profiles.get(id) : undefined;
+    if (active === next) return;
+
+    const previous = active;
+    if (previous) {
+      previous.panel.hidden = true;
+      previous.button.setAttribute('aria-expanded', 'false');
+    }
+    active = next;
+    syncLayout();
+    if (!next) {
+      previous?.button.focus({ preventScroll: true });
+      return;
+    }
+
+    const { button, panel, close } = next;
+    button.setAttribute('aria-expanded', 'true');
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    close.focus({ preventScroll: true });
+    if (!previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      panel.animate([{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }],
+        { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  function closeProfile() {
+    if (!active) return;
+    // 一覧から開いた場合は、メンバーを切り替えた分もまとめて戻す。
+    const depth = history.state?.profileDepth;
+    if (depth) return history.go(-depth);
+
+    // 直接開いたプロフィールでは、サイト外へ戻らず一覧を表示する。
+    const url = new URL(location.href);
+    url.searchParams.delete('member');
+    history.replaceState(history.state, '', url);
+    renderProfile();
+  }
+
+  for (const button of main.querySelectorAll<HTMLButtonElement>('button[data-member]')) {
+    const id = button.dataset.member!;
+    const panel = document.getElementById(button.getAttribute('aria-controls')!);
+    const close = panel?.querySelector('button');
+    if (!panel || !close) continue;
+
+    profiles.set(id, { button, panel, close });
+    button.addEventListener('click', () => {
+      if (active?.button === button) return closeProfile();
+      const url = new URL(location.href);
+      url.searchParams.set('member', id);
+      const profileDepth = active
+        ? (history.state?.profileDepth ? history.state.profileDepth + 1 : 0)
+        : 1;
+      history.pushState({ profileDepth }, '', url);
+      renderProfile();
+    });
+    close.addEventListener('click', closeProfile);
+  }
+
+  window.addEventListener('popstate', renderProfile);
+  compact.addEventListener('change', syncLayout);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeProfile();
+  });
+  renderProfile();
+</script>
+
+<style>
+  @media (width >= 48rem) {
+    body:has(aside:not([hidden])) {
+      --panel-width: clamp(22rem, 34vw, 30rem);
+      padding-right: var(--panel-width);
+    }
+
+    aside {
+      width: var(--panel-width);
+    }
+  }
+
+  html:has(main[inert]) {
+    overflow: hidden;
+  }
+</style>
