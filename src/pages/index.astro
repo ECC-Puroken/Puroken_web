@@ -1,8 +1,13 @@
 ---
 import '../styles/global.css';
 
-import MemberIcon from '../components/MemberIcon.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import MemberCard from '../components/MemberCard.astro';
+import ResourceCard from '../components/ResourceCard.astro';
 import { members } from '../data/members';
+import { resources } from '../data/resources';
+
+const sortedMembers = [...members].sort((a, b) => b.grade - a.grade);
 ---
 
 <!doctype html>
@@ -24,35 +29,21 @@ import { members } from '../data/members';
           メンバー紹介
         </h2>
         <ul class="mt-6 grid gap-5 @min-[34rem]:grid-cols-2 @min-[46rem]:grid-cols-3">
-          {members.map(({ name, id, field, bio, color, icon }) => (
-            <li class="group relative flex flex-col rounded-2xl border border-slate-800 bg-slate-900 p-6 transition-colors hover:border-teal-300/70 focus-within:border-teal-300 has-aria-expanded:border-teal-300">
-              <div class="flex items-center gap-4">
-                <MemberIcon {color} {icon} />
-                <div>
-                  <h3 class="text-xl font-bold">{name}</h3>
-                  <p class="mt-1 text-sm text-slate-300">{field}</p>
-                </div>
-              </div>
-              <p class="mt-5 text-sm leading-7 text-slate-300">{bio}</p>
-              <div class="mt-auto pt-6">
-                <button
-                  type="button"
-                  data-member={id}
-                  aria-expanded="false"
-                  aria-controls={`profile-${id}`}
-                  class="flex w-full cursor-pointer items-center justify-between text-sm font-semibold text-teal-300 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-teal-300"
-                >
-                  <span><span class="sr-only">{name}の</span>プロフィールを見る</span>
-                  <span aria-hidden="true" class="text-xl motion-safe:transition-transform group-hover:translate-x-1">→</span>
-                </button>
-              </div>
-            </li>
-          ))}
+          {sortedMembers.map((member) => <MemberCard {...member} />)}
+        </ul>
+      </section>
+
+      <section class="mt-16 sm:mt-24" aria-labelledby="resources">
+        <h2 id="resources" class="flex items-center gap-4 text-2xl font-bold after:h-px after:flex-1 after:bg-slate-800">
+          資料
+        </h2>
+        <ul class="mt-6 grid gap-5 @min-[34rem]:grid-cols-2 @min-[46rem]:grid-cols-3">
+          {resources.map((resource) => <ResourceCard {...resource} />)}
         </ul>
       </section>
     </main>
 
-    {members.map(({ id, name, field, icon, color, bio, skills, hobby, project, detail, portfolioUrl }) => (
+    {sortedMembers.map(({ id, name, grade, field, icon, color, bio, skills, hobby, project, detail, portfolioUrl }) => (
       <aside
         hidden
         id={`profile-${id}`}
@@ -65,10 +56,10 @@ import { members } from '../data/members';
         </div>
         <div class="p-6">
           <header class="flex items-center gap-4">
-            <MemberIcon {icon} {color} />
+            <PixelIcon {icon} {color} />
             <div>
               <h2 id={`name-${id}`} class="text-2xl font-bold">{name}</h2>
-              <p class="text-sm text-teal-300">{field}</p>
+              <p class="text-sm text-teal-300">{grade}年生・{field}</p>
             </div>
           </header>
           <p class="mt-6 leading-7">{bio}</p>
